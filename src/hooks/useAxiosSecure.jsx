@@ -1,0 +1,34 @@
+import axios from "axios";
+import useAuth from "./useAuth"; 
+import { useEffect } from "react";
+
+const axiosInstance = axios.create({
+  baseURL: "https://the-book-haven-server-plum.vercel.app",
+});
+
+const useAxiosSecure = () => {
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const requestInterceptor = axiosInstance.interceptors.request.use(
+      async (config) => {
+        if (!user) return config;
+
+        const token = await user.getIdToken();  // <-- এখানে আসল ID token নেওয়া হচ্ছে
+        if (token) {
+          config.headers.authorization = `Bearer ${token}`; 
+        }
+
+        return config;
+      }
+    );
+
+    return () => {
+      axiosInstance.interceptors.request.eject(requestInterceptor);
+    };
+  }, [user]);
+
+  return axiosInstance;
+};
+
+export default useAxiosSecure;
